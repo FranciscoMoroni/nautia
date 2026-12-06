@@ -1,9 +1,12 @@
+from datetime import datetime
+import json
+import os
 import requests
 
 PRAIAS = {
-    "Praia do Magoito": (38.8569, -9.4486),
-    "Praia da Ursa": (38.7914, -9.4908),
-    "Costa da Caparica (Sul)": (38.6220, -9.2340),
+    "magoito": ("Praia do Magoito", 38.8569, -9.4486),
+    "ursa": ("Praia da Ursa", 38.7914, -9.4908),
+    "caparica_sul": ("Costa da Caparica (Sul)", 38.6220, -9.2340),
 }
 
 
@@ -26,29 +29,55 @@ def calcular_risco(dados):
     if periodo is None:
         periodo = dados.get("wave_period")
 
-    # Nunca assumir 0.0 quando falta informação: sem altura válida não há como garantir segurança
     if altura is None:
-        return "SEM DADOS"
+        return {
+            "nivel": "SEM_DADOS",
+            "descricao": "Sem dados de ondulação",
+            "rgb": [0, 120, 255],
+        }
 
-    # Se não houver período, avaliamos só pela altura sem rebentar o programa
     p = periodo if periodo is not None else 0.0
 
-    # Regras v0.2: o período longo só dispara LARANJA se houver também altura mínima relevante
-    if altura >= 2.2 or (altura >= 1.5 and p >= 13):
-        return "VERMELHO (Risco Alto)"
-    elif altura >= 1.2 or (altura >= 0.8 and p >= 11):
-        return "LARANJA (Perigo / Correntes)"
+    if altura >= 1.5 or (altura >= 1.1 and p >= 12):
+        return {"nivel": "VERMELHO", "descricao": "Risco Elevado", "rgb": [255, 0, 0]}
     elif altura >= 0.7 or (altura >= 0.4 and p >= 11):
-        return "AMARELO (Atenção)"
-    return "VERDE (Condições Moderadas)"
+        return {"nivel": "AMARELO", "descricao": "Atenção / Correntes", "rgb": [255, 200, 0]}
+
+    return {"nivel": "VERDE", "descricao": "Condições Moderadas", "rgb": [0, 255, 0]}
+
+
+def gerar_relatorio_json():
+    resultado = {
+        "atualizado_em": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "praias": {},
+    }
+
+    for praia_id, (nome, lat, lon) in PRAIAS.items():
+        dados = obter_dados_mar(lat, lon)
+        risco = calcular_risco(dados)
+        periodo_final = dados.get("swell_wave_period") or dados.get("wave_period")
+
+        resultado["praias"][praia_id] = {
+            "nome": nome,
+            "nivel": risco["nivel"],
+            "descricao": risco["descricao"],
+            "rgb": risco["rgb"],
+            "metricas": {
+                "altura_m": dados.get("wave_height"),
+                "periodo_s": periodo_final,
+                "direcao_graus": dados.get("wave_direction"),
+            },
+        }
+
+    return resultado
 
 
 if __name__ == "__main__":
-    for nome, (lat, lon) in PRAIAS.items():
-        dados = obter_dados_mar(lat, lon)
-        risco = calcular_risco(dados)
-        print(f"=== {nome} ===")
-        print(f"Altura da onda: {dados.get('wave_height')} m")
-        print(f"Período da ondulação: {dados.get('swell_wave_period')} s")
-        print(f"Direção da onda: {dados.get('wave_direction')}°")
-        print(f"Estado Nautia: {risco}\n")
+    relatorio = gerar_relatorio_json()
+    os.makedirs("data", exist_ok=True)
+    caminho_saida = os.path.join("data", "estado_praias.json")
+
+    with open(caminho_saida, "w", encoding="utf-8") as f:
+        json.dump(relatorio, f, ensure_ascii=False, indent=2)
+
+    print(json.dumps(relatorio, ensure_ascii=False, indent=2))
