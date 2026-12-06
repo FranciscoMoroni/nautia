@@ -12,7 +12,7 @@ const char* PASSWORD = "";
 
 // Link direto para o teu ficheiro no GitHub
 const char* URL_JSON = "https://raw.githubusercontent.com/FranciscoMoroni/nautia/main/data/estado_praias.json";
-const char* PRAIA_ALVO = "magoito";
+const char* PRAIA_ALVO = "ursa";
 
 Adafruit_NeoPixel fita(NUM_LEDS, PINO_LED, NEO_GRB + NEO_KHZ800);
 

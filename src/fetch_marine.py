@@ -4,9 +4,26 @@ import os
 import requests
 
 PRAIAS = {
-    "magoito": ("Praia do Magoito", 38.8569, -9.4486),
-    "ursa": ("Praia da Ursa", 38.7914, -9.4908),
-    "caparica_sul": ("Costa da Caparica (Sul)", 38.6220, -9.2340),
+    "ursa": {
+        "nome": "Praia da Ursa (Sintra)",
+        "lat": 38.7905,
+        "lon": -9.4945,
+    },
+    "costa_nova": {
+        "nome": "Praia da Costa Nova (Ílhavo)",
+        "lat": 40.6195,
+        "lon": -8.7565,
+    },
+    "prainha": {
+        "nome": "Praia da Prainha (Algarve)",
+        "lat": 37.1180,
+        "lon": -8.5875,
+    },
+    "porto_dinheiro": {
+        "nome": "Praia de Porto Dinheiro (Lourinhã)",
+        "lat": 39.2185,
+        "lon": -9.3420,
+    },
 }
 
 
